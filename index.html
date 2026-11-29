@@ -67,7 +67,10 @@ async function otsiRaamatuid() {
 
     tulemused.replaceChildren();
 
-    const raamatud = andmed.query.search;
+    const raamatud = andmed.query.search.filter(raamat => {
+      return !raamat.title.includes("/");
+    });
+
 
     if (!raamatud.length) {
       tulemused.textContent = "Midagi ei leitud.";
