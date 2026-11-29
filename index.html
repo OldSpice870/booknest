@@ -148,6 +148,9 @@ async function loeRaamatut(pealkiri) {
 }
 
 async function kuvaPeatukk(leht, raamatuNimi) {
+  
+alert("Avatav leht: " + leht);
+
   tulemused.textContent = "Avan peatükki...";
 
   try {
@@ -162,29 +165,29 @@ async function kuvaPeatukk(leht, raamatuNimi) {
       andmed.parse.text["*"], "text/html"
     );
     
-const sisu =    
-  dokument.querySelector(".prp-pages-output") ||
-  dokument.querySelector(".mw-parser-output") ||
-  dokument.body;
+    const sisu =    
+      dokument.querySelector(".prp-pages-output") ||
+      dokument.querySelector(".mw-parser-output") ||
+      dokument.body;
 
-sisu.querySelectorAll(
-  "table, .noprint, .metadata, .ws-noexport, script, style"
-).forEach(el => el.remove());
+    sisu.querySelectorAll(
+      "table, .noprint, .metadata, .ws-noexport, script, style"
+    ).forEach(el => el.remove());
 
-let tekstid = [...sisu.querySelectorAll("p")]
-  .map(p => p.textContent.replace(/\s+/g, " ").trim())
-  .filter(t => t.length > 15);
+    let tekstid = [...sisu.querySelectorAll("p")]
+      .map(p => p.textContent.replace(/\s+/g, " ").trim())
+      .filter(t => t.length > 15);
 
-if (!tekstid.length) {
-  const tekst = sisu.textContent
-    .replace(/\s+/g, " ")
-    .trim();
+    if (!tekstid.length) {
+      const tekst = sisu.textContent
+        .replace(/\s+/g, " ")
+        .trim();
 
-  if (tekst.length > 100) {
-    tekstid = [tekst];
-  }
-}
-
+      if (tekst.length > 100) {
+        tekstid = [tekst];
+      }
+    }
+   
     tulemused.replaceChildren();
 
     const tagasi = document.createElement("button");
