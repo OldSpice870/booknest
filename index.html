@@ -161,13 +161,29 @@ async function kuvaPeatukk(leht, raamatuNimi) {
     const dokument = new DOMParser().parseFromString(
       andmed.parse.text["*"], "text/html"
     );
+    
+const sisu =
+  dokument.querySelector(".prp-pages-output") ||
+  dokument.querySelector(".mw-parser-output") ||
+  dokument.body;
 
-    const tekstid = [...dokument.querySelectorAll("p")]
-      .filter(p => !p.closest(
-        "table, .noprint, .ws-noexport, .metadata"
-      ))
-      .map(p => p.textContent.replace(/\s+/g, " ").trim())
-      .filter(t => t.length > 30);
+sisu.querySelectorAll(
+  "table, .noprint, .metadata, .ws-noexport, script, style"
+).forEach(el => el.remove());
+
+let tekstid = [...sisu.querySelectorAll("p")]
+  .map(p => p.textContent.replace(/\s+/g, " ").trim())
+  .filter(t => t.length > 15);
+
+if (!tekstid.length) {
+  const tekst = sisu.textContent
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (tekst.length > 100) {
+    tekstid = [tekst];
+  }
+}
 
     tulemused.replaceChildren();
 
