@@ -14,62 +14,22 @@
 <button id="otsiNupp">Otsi</button>
 <div id="tulemused"></div>
 
-<script>
-const otsing = document.getElementById("otsing");
-const tulemused = document.getElementById("tulemused");
-const nupp = document.getElementById("otsiNupp");
 
-async function otsiRaamatuid() {
-  const sona = otsing.value.trim();
+<script>
+document.getElementById("otsiNupp").onclick = () => {
+  const sona = document.getElementById("otsing").value.trim();
 
   if (!sona) {
-    tulemused.textContent = "Kirjuta raamatu nimi!";
+    alert("Kirjuta raamatu nimi!");
     return;
   }
 
-  tulemused.textContent = "Otsin raamatuid...";
-
-  try {
-    const vastus = await fetch(
-      "https://gutendex.com/books/?search=" +
-      encodeURIComponent(sona)
-    );
-
-    if (!vastus.ok) throw new Error("Viga");
-
-    const andmed = await vastus.json();
-    tulemused.replaceChildren();
-
-    if (andmed.results.length === 0) {
-      tulemused.textContent = "Raamatuid ei leitud.";
-      return;
-    }
-
-    andmed.results.slice(0, 10).forEach(raamat => {
-      const link = document.createElement("a");
-      const html = Object.entries(raamat.formats)
-        .find(([tyyp]) => tyyp.startsWith("text/html"));
-
-      link.href = html
-        ? html[1]
-        : "https://www.gutenberg.org/ebooks/" + raamat.id;
-
-      link.textContent = raamat.title + " - Loe raamatut";
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-
-      const rida = document.createElement("p");
-      rida.appendChild(link);
-      tulemused.appendChild(rida);
-    });
-
-  } catch (viga) {
-    tulemused.textContent = "Otsing ei töötanud. Proovi uuesti.";
-  }
-}
-
-nupp.addEventListener("click", otsiRaamatuid);
+  window.location.href =
+    "https://www.gutenberg.org/ebooks/search/?query=" +
+    encodeURIComponent(sona);
+};
 </script>
+
 
 </body>
 </html>
