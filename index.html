@@ -42,22 +42,128 @@ body {
 <button id="otsiNupp">Otsi</button>
 <div id="tulemused"></div>
 
-
 <script>
-document.getElementById("otsiNupp").onclick = () => {
-  const sona = document.getElementById("otsing").value.trim();
+const otsing = document.getElementById("otsing");
+const tulemused = document.getElementById("tulemused");
+const nupp = document.getElementById("otsiNupp");
 
-  if (!sona) {
-    alert("Kirjuta raamatu nimi!");
-    return;
+const api = "https://en.wikisource.org/w/api.php";
+
+async function wiki(parameetrid) {
+  const url = new URL(api);
+  url.searchParams.set("format", "json");
+  url.searchParams.set("origin", "*");
+
+  for (const [nimi, vaartus] of Object.entries(parameetrid)) {
+    url.searchParams.set(nimi, vaartus);
   }
 
-  window.location.href =
-    "https://www.webnovel.com/search?keywords=" +
-    encodeURIComponent(sona);
-};
+  const vastus = await fetch(url);
+  if (!vastus.ok) throw new Error("Ühenduse viga");
+
+  const andmed = await vastus.json();
+  if (andmed.error) throw new Error("API viga");
+  return andmed;
+}
+
+async function otsiRaamatuid() {
+  const sona = otsing.value.trim();
+  if (!sona) return;
+
+  tulemused.textContent = "Otsin raamatuid...";
+
+  try {
+    const andmed = await wiki({
+      action: "query",
+      list: "search",
+      srsearch: sona,
+      srnamespace: "0",
+      srlimit: "10"
+    });
+
+    tulemused.replaceChildren();
+
+    const raamatud = andmed.query.search;
+
+    if (!raamatud.length) {
+      tulemused.textContent = "Midagi ei leitud.";
+      return;
+    }
+
+    raamatud.forEach(raamat => {
+      const nupp = document.createElement("button");
+      nupp.textContent = "📖 " + raamat.title;
+      nupp.style.display = "block";
+      nupp.style.margin = "12px 0";
+      nupp.style.padding = "12px";
+      nupp.onclick = () => loeRaamatut(raamat.title);
+      tulemused.appendChild(nupp);
+    });
+
+  } catch (viga) {
+    tulemused.textContent =
+      "Otsing ebaõnnestus. Proovi uuesti.";
+  }
+}
+
+async function loeRaamatut(pealkiri) {
+  tulemused.textContent = "Avan raamatut...";
+
+  try {
+    const andmed = await wiki({
+      action: "parse",
+      page: pealkiri,
+      prop: "text",
+      disableeditsection: "1"
+    });
+
+    const html = andmed.parse.text["*"];
+    const dokument = new DOMParser()
+      .parseFromString(html, "text/html");
+
+    const tekstid = [...dokument.querySelectorAll("p")]
+      .map(p => p.textContent.trim())
+      .filter(tekst => tekst.length > 20);
+
+    tulemused.replaceChildren();
+
+    const tagasi = document.createElement("button");
+    tagasi.textContent = "← Tagasi otsingusse";
+    tagasi.onclick = otsiRaamatuid;
+    tulemused.appendChild(tagasi);
+
+    const pealkiriElement = document.createElement("h2");
+    pealkiriElement.textContent = pealkiri;
+    tulemused.appendChild(pealkiriElement);
+
+    tekstid.forEach(tekst => {
+      const p = document.createElement("p");
+      p.textContent = tekst;
+      tulemused.appendChild(p);
+    });
+
+    if (!tekstid.length) {
+      const teade = document.createElement("p");
+      teade.textContent =
+        "Sellel lehel ei leitud loetavat teksti.";
+      tulemused.appendChild(teade);
+    }
+
+    const allikas = document.createElement("a");
+    allikas.href = "https://en.wikisource.org/wiki/" +
+      encodeURIComponent(pealkiri.replace(/ /g, "_"));
+    allikas.textContent = "Allikas ja teose õigused: Wikisource";
+    allikas.target = "_blank";
+    allikas.rel = "noopener noreferrer";
+    tulemused.appendChild(allikas);
+
+  } catch (viga) {
+    tulemused.textContent =
+      "Raamatut ei õnnestunud avada.";
+  }
+}
+
+nupp.onclick = otsiRaamatuid;
 </script>
-
-
 </body>
 </html>
