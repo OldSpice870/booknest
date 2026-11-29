@@ -71,7 +71,6 @@ async function otsiRaamatuid() {
       return !raamat.title.includes("/");
     });
 
-
     if (!raamatud.length) {
       tulemused.textContent = "Midagi ei leitud.";
       return;
@@ -94,41 +93,99 @@ async function otsiRaamatuid() {
 }
 
 async function loeRaamatut(pealkiri) {
-  
-if (
-  pealkiri === "The Great Gatsby" ||
-  pealkiri === "The Great Gatsby (1925)"
-) {
-  pealkiri = "The Great Gatsby (1925)/Chapter 1";
+  tulemused.textContent = "Laadin peatükke...";
+
+  try {
+    const info = await wiki({
+      action: "query",
+      titles: pealkiri,
+      redirects: "1"
+    });
+
+    const nimi = Object.values(info.query.pages)[0].title;
+
+    const andmed = await wiki({
+      action: "query",
+      list: "allpages",
+      apprefix: nimi + "/",
+      apnamespace: "0",
+      aplimit: "max"
+    });
+
+    const peatukid = (andmed.query.allpages || [])
+      .map(leht => leht.title)
+      .filter(n => /\/Chapter[ _]?\d+$/i.test(n))
+      .sort((a, b) =>
+        a.localeCompare(b, "en", {numeric: true})
+      );
+
+    if (!peatukid.length) {
+      await kuvaPeatukk(nimi, nimi);
+      return;
+    }
+
+    tulemused.replaceChildren();
+
+    const pealkiriEl = document.createElement("h2");
+    pealkiriEl.textContent = nimi;
+    tulemused.appendChild(pealkiriEl);
+
+    peatukid.forEach((peatukk, i) => {
+      const nupp = document.createElement("button");
+      nupp.textContent = "📖 Peatükk " + (i + 1);
+      nupp.style.display = "block";
+      nupp.style.margin = "12px 0";
+      nupp.style.padding = "12px";
+
+      nupp.onclick = () => kuvaPeatukk(peatukk, nimi);
+      tulemused.appendChild(nupp);
+    });
+
+  } catch (viga) {
+    tulemused.textContent =
+      "Peatükke ei õnnestunud laadida.";
+  }
 }
-tulemused.textContent = "Avan raamatut...";
+
+async function kuvaPeatukk(leht, raamatuNimi) {
+  tulemused.textContent = "Avan peatükki...";
 
   try {
     const andmed = await wiki({
       action: "parse",
-      page: pealkiri,
+      page: leht,
       prop: "text",
       disableeditsection: "1"
     });
 
-    const html = andmed.parse.text["*"];
-    const dokument = new DOMParser()
-      .parseFromString(html, "text/html");
+    const dokument = new DOMParser().parseFromString(
+      andmed.parse.text["*"], "text/html"
+    );
 
     const tekstid = [...dokument.querySelectorAll("p")]
-      .map(p => p.textContent.trim())
-      .filter(tekst => tekst.length > 20);
+      .filter(p => !p.closest(
+        "table, .noprint, .ws-noexport, .metadata"
+      ))
+      .map(p => p.textContent.replace(/\s+/g, " ").trim())
+      .filter(t => t.length > 30);
 
     tulemused.replaceChildren();
 
     const tagasi = document.createElement("button");
-    tagasi.textContent = "← Tagasi otsingusse";
-    tagasi.onclick = otsiRaamatuid;
+    tagasi.textContent = "← Tagasi raamatu juurde";
+    tagasi.onclick = () => loeRaamatut(raamatuNimi);
     tulemused.appendChild(tagasi);
 
-    const pealkiriElement = document.createElement("h2");
-    pealkiriElement.textContent = pealkiri;
-    tulemused.appendChild(pealkiriElement);
+    const pealkiri = document.createElement("h2");
+    pealkiri.textContent = leht.split("/").pop();
+    tulemused.appendChild(pealkiri);
+
+    if (!tekstid.length) {
+      const teade = document.createElement("p");
+      teade.textContent =
+        "Sellelt lehelt ei leitud loetavat teksti.";
+      tulemused.appendChild(teade);
+    }
 
     tekstid.forEach(tekst => {
       const p = document.createElement("p");
@@ -136,24 +193,19 @@ tulemused.textContent = "Avan raamatut...";
       tulemused.appendChild(p);
     });
 
-    if (!tekstid.length) {
-      const teade = document.createElement("p");
-      teade.textContent =
-        "Sellel lehel ei leitud loetavat teksti.";
-      tulemused.appendChild(teade);
-    }
-
     const allikas = document.createElement("a");
     allikas.href = "https://en.wikisource.org/wiki/" +
-      encodeURIComponent(pealkiri.replace(/ /g, "_"));
-    allikas.textContent = "Allikas ja teose õigused: Wikisource";
+      encodeURIComponent(leht.replace(/ /g, "_"));
+    allikas.textContent = "Allikas ja kasutusõigused: Wikisource";
     allikas.target = "_blank";
     allikas.rel = "noopener noreferrer";
     tulemused.appendChild(allikas);
 
+    window.scrollTo(0, 0);
+
   } catch (viga) {
     tulemused.textContent =
-      "Raamatut ei õnnestunud avada.";
+      "Peatüki avamine ebaõnnestus.";
   }
 }
 
